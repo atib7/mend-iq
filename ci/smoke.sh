@@ -11,12 +11,9 @@ file.write_text(json.dumps(meta, indent=2))
 PY
 mkdir -p run
 printf 'onboardAccessibility:false\nskipMultiplayerWarning:true\nguiScale:2\n' > run/options.txt
-export ALSOFT_DRIVERS=null SHOT="$PWD/out/$MC.png"
-timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" bash -c '
-  # Take the picture a few seconds after the screen opens.
-  ( for i in $(seq 600); do grep -q "SMOKE: settings screen opened" smoke.log 2>/dev/null && break; sleep 1; done
-    sleep 8; import -window root "$SHOT" ) &
+export ALSOFT_DRIVERS=null
+timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" \
   ./gradlew runClient --no-daemon --console=plain $(cat gradle-args.txt) > smoke.log 2>&1
-  wait'
 cp smoke.log "out/$MC.smoke.log"
+cp run/screenshots/*.png "out/$MC.png" || true
 grep -q "SMOKE: passed" smoke.log

@@ -43,7 +43,7 @@ jobs:
           MC: ${{ matrix.mc }}
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -yqq xvfb libgl1-mesa-dri imagemagick > /dev/null
+          sudo apt-get install -yqq xvfb libgl1-mesa-dri > /dev/null
           bash ci/smoke.sh
       - uses: actions/upload-artifact@v4
         if: always()
