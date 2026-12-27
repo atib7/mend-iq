@@ -1,0 +1,66 @@
+name: Build 1.21.x
+
+on:
+  push:
+    branches: [port-1.21]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mc: "1.21.1", overlay: "1.21.1" }
+          - { mc: "1.21.2", overlay: "1.21.3" }
+          - { mc: "1.21.3", overlay: "1.21.3" }
+          - { mc: "1.21.4", overlay: "1.21.4" }
+          - { mc: "1.21.5", overlay: "1.21.5" }
+          - { mc: "1.21.6", overlay: "1.21.8" }
+          - { mc: "1.21.7", overlay: "1.21.8" }
+          - { mc: "1.21.8", overlay: "1.21.8" }
+          - { mc: "1.21.9", overlay: "1.21.10" }
+          - { mc: "1.21.10", overlay: "1.21.10" }
+          - { mc: "1.21.11", overlay: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        env:
+          MC: ${{ matrix.mc }}
+          OVERLAY: ${{ matrix.overlay }}
+        run: |
+          mkdir -p out
+          python3 ci/build.py 2>&1 | tee "out/$MC.log"
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mend-iq-${{ matrix.mc }}
+          path: out/
+
+  report:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: results, merge-multiple: true }
+      - name: Save logs and jars to the ci-logs branch
+        run: |
+          cp -r results /tmp/results
+          echo "$GITHUB_SHA" > /tmp/results/commit.txt
+          git checkout --orphan ci-logs
+          git rm -rfq .
+          cp -r /tmp/results/. .
+          rm -rf results
+          git add -A -f
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Build results for $GITHUB_SHA"
+          git push -f origin ci-logs

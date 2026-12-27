@@ -2,7 +2,12 @@ plugins {
     id 'fabric-loom' version '1.16.3'
 }
 
-version = '1.6.0+1.21.11'
+def mc = providers.gradleProperty('mc').getOrElse('1.21.11')
+def yarn = providers.gradleProperty('yarn').getOrElse('1.21.11+build.6')
+def fabricApiVersion = providers.gradleProperty('fabricApiVersion').getOrElse('0.141.5+1.21.11')
+def overlay = providers.gradleProperty('overlay').getOrElse('')
+
+version = "1.6.0+${mc}"
 base.archivesName = 'mend-iq'
 
 repositories {
@@ -15,10 +20,10 @@ repositories {
 }
 
 dependencies {
-    minecraft 'com.mojang:minecraft:1.21.11'
-    mappings 'net.fabricmc:yarn:1.21.11+build.6:v2'
+    minecraft "com.mojang:minecraft:${mc}"
+    mappings "net.fabricmc:yarn:${yarn}:v2"
     modImplementation 'net.fabricmc:fabric-loader:0.19.3'
-    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.141.5+1.21.11'
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
     modCompileOnly('maven.modrinth:modmenu:17.0.0') { transitive = false }
     if (providers.gradleProperty('clientQa').isPresent()) {
         modLocalRuntime('maven.modrinth:modmenu:17.0.0') { transitive = false }
@@ -39,10 +44,22 @@ if (providers.gradleProperty('clientQa').isPresent()) {
     }
 }
 
+// Files under versions/<overlay>/java replace the 1.21.11 file at the same path.
+if (overlay) {
+    def merged = tasks.register('mergeSources', Sync) {
+        from "versions/${overlay}/java"
+        from 'src/main/java'
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        into layout.buildDirectory.dir('merged-java')
+    }
+    sourceSets.main.java.srcDirs = [merged]
+}
+
 processResources {
     inputs.property 'version', project.version
+    inputs.property 'mc', mc
     filesMatching('fabric.mod.json') {
-        expand version: project.version
+        expand version: project.version, mc: mc
     }
 }
 
