@@ -5,7 +5,6 @@ plugins {
 def mc = providers.gradleProperty('mc').getOrElse('1.21.11')
 def yarn = providers.gradleProperty('yarn').getOrElse('1.21.11+build.6')
 def fabricApiVersion = providers.gradleProperty('fabricApiVersion').getOrElse('0.141.5+1.21.11')
-def overlay = providers.gradleProperty('overlay').getOrElse('')
 
 version = "1.6.0+${mc}"
 base.archivesName = 'mend-iq'
@@ -42,17 +41,6 @@ if (providers.gradleProperty('clientQa').isPresent()) {
     tasks.named('runClientGameTest', JavaExec) {
         environment 'ALSOFT_DRIVERS', 'null'
     }
-}
-
-// Files under versions/<overlay>/java replace the 1.21.11 file at the same path.
-if (overlay) {
-    def merged = tasks.register('mergeSources', Sync) {
-        from "versions/${overlay}/java"
-        from 'src/main/java'
-        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-        into layout.buildDirectory.dir('merged-java')
-    }
-    sourceSets.main.java.srcDirs = [merged]
 }
 
 processResources {
