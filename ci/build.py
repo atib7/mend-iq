@@ -12,8 +12,10 @@ listing = get("https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/mav
 api = [v for v in re.findall(r"<version>([^<]+)</version>", listing) if v.endswith("+" + mc)][-1]
 print(f"minecraft={mc} yarn={yarn} fabric-api={api}", flush=True)
 subprocess.check_call([sys.executable, "ci/port.py", mc])
-code = subprocess.call(["bash", "./gradlew", "build", "--no-daemon", "--console=plain",
-                        f"-Pmc={mc}", f"-Pyarn={yarn}", f"-PfabricApiVersion={api}"])
+args = [f"-Pmc={mc}", f"-Pyarn={yarn}", f"-PfabricApiVersion={api}"]
+with open("gradle-args.txt", "w") as file:
+    file.write(" ".join(args))
+code = subprocess.call(["bash", "./gradlew", "build", "--no-daemon", "--console=plain", *args])
 if code == 0:
     shutil.copy(f"build/libs/mend-iq-1.6.0+{mc}.jar", "out/")
 sys.exit(code)
